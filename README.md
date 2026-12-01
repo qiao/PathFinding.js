@@ -279,11 +279,6 @@ Or if you are feeling lazy, the default gulp task does everything(except running
 
     gulp
 
-The gulp setup needs an old version of node.js. Without it, the tests and the library the visualization loads can be run and built like this:
-
-    npx mocha --require should "test/**/*.js"
-    npx esbuild src/PathFinding.js --bundle --global-name=PF --minify --outfile=visual/lib/pathfinding-browser.min.js
-
 License
 -------
 

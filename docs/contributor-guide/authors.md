@@ -6,6 +6,7 @@ Anders Riutta <https://github.com/ariutta><br>
 Chris Khoo <https://github.com/chriskck><br>
 Gerjo <https://github.com/Gerjo><br>
 Juan Pablo Canepa <https://github.com/jpcanepa><br>
+leissler <https://github.com/leissler><br>
 Mat Gadd <https://github.com/Drarok><br>
 Murilo Pereira <https://github.com/mpereira><br>
 Nathan Witmer <https://github.com/zerowidth><br>
