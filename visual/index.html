@@ -40,6 +40,17 @@
       Drag the <span class="red">red</span> node to set the end position. <br>
       Choose an algorithm from the right-hand panel. <br>
       Click Start Search in the lower-right corner to start the animation.
+      <div id="dstarlite_instructions">
+        <strong>D* Lite</strong> searches from the red node and keeps its search.
+        Once it has finished, draw or erase obstacles or drag the green node:
+        it repairs the search instead of starting again. <br>
+        Click Walk and the green node runs to the goal while you block its way.
+        With Unknown Map it only knows the obstacles it has seen. <br>
+        <span class="swatch swatch_opened"></span> waiting in the open list
+        <span class="swatch swatch_closed"></span> settled
+        <span class="swatch swatch_raised"></span> has lost its way
+        <span class="swatch swatch_repaired"></span> settled again by the last repair
+      </div>
     </div>
 
     <div id="algorithm_panel" class="panel right_panel">
@@ -74,6 +85,37 @@
             <label class="option_label">Don't Cross Corners</label> <br>
             <input class="spinner" name="astar_weight" value="1">
             <label class="option_label">Weight</label> <br>
+          </div>
+        </div>
+
+        <h3 id="dstarlite_header"><a href="#">D* Lite</a></h3>
+        <div id="dstarlite_section" class="finder_section">
+          <header class="option_header">
+            <h3>Heuristic</h3>
+          </header>
+          <div id="dstarlite_heuristic" class="sub_options">
+            <input type="radio" name="dstarlite_heuristic" value="auto" checked />
+            <label class="option_label">Octile / Manhattan</label> <br>
+            <input type="radio" name="dstarlite_heuristic" value="euclidean"/>
+            <label class="option_label">Euclidean</label> <br>
+            <input type="radio" name="dstarlite_heuristic" value="chebyshev"/>
+            <label class="option_label">Chebyshev</label> <br>
+            <input type="radio" name="dstarlite_heuristic" value="none"/>
+            <label class="option_label">None (h = 0)</label> <br>
+          </div>
+
+          <header class="option_header">
+            <h3>Options</h3>
+          </header>
+          <div class="optional sub_options">
+            <input type="checkbox" class="allow_diagonal" checked>
+            <label class="option_label">Allow Diagonal</label> <br>
+            <input type="checkbox" class="dont_cross_corners">
+            <label class="option_label">Don't Cross Corners</label> <br>
+            <input type="checkbox" class="unknown_map">
+            <label class="option_label">Unknown Map</label> <br>
+            <input class="spinner" name="dstarlite_sight" value="2">
+            <label class="option_label">Sight (cells)</label> <br>
           </div>
         </div>
 
@@ -223,6 +265,7 @@
       <button id="button1" class="control_button">Start Search</button>
       <button id="button2" class="control_button">Pause Search</button>
       <button id="button3" class="control_button">Clear Walls</button>
+      <button id="button_walk">Walk</button>
     </div>
 
     <div id="stats"></div>
