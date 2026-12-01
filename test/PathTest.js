@@ -78,6 +78,10 @@ pathTests({
     name: 'BiDijkstra',
     finder: new PF.BiDijkstraFinder(),
     optimal: true
+}, {
+    name: 'DStarLite',
+    finder: new PF.DStarLiteFinder(),
+    optimal: true
 });
 
 // finders NOT guaranteed to find the shortest path

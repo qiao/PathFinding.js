@@ -37,6 +37,21 @@ var View = {
             fill: '#e5e5e5',
             'stroke-opacity': 0.2,
         },
+        // D* Lite: a node that has lost its way to the goal
+        raised: {
+            fill: '#ffc48a',
+            'stroke-opacity': 0.2,
+        },
+        // D* Lite: a node that was settled again by the last repair
+        repaired: {
+            fill: '#cdb4f6',
+            'stroke-opacity': 0.2,
+        },
+        // D* Lite on an unknown map: a wall the agent has seen
+        seen: {
+            fill: '#444',
+            'stroke-opacity': 0.2,
+        },
     },
     nodeColorizeEffect: {
         duration: 50,
@@ -49,6 +64,11 @@ var View = {
     pathStyle: {
         stroke: 'yellow',
         'stroke-width': 3,
+    },
+    trailStyle: {
+        stroke: '#0a0',
+        'stroke-width': 3,
+        'stroke-dasharray': '- ',
     },
     supportedOperations: ['opened', 'closed', 'tested'],
     init: function(opts) {
@@ -154,12 +174,24 @@ var View = {
             this.setWalkableAt(gridX, gridY, value);
             break;
         case 'opened':
-            this.colorizeNode(this.rects[gridY][gridX], nodeStyle.opened.fill);
+            // `false` is only set by D* Lite: the node has left the open
+            // list without a distance to the goal
+            color = (value === false) ? nodeStyle.normal.fill : nodeStyle.opened.fill;
+            this.colorizeNode(this.rects[gridY][gridX], color);
             this.setCoordDirty(gridX, gridY, true);
+            this.setRepairedAt(gridX, gridY, false);
             break;
         case 'closed':
-            this.colorizeNode(this.rects[gridY][gridX], nodeStyle.closed.fill);
+            // `false` is only set by D* Lite: the node has lost its way
+            color = (value === false) ? nodeStyle.raised.fill : nodeStyle.closed.fill;
+            this.colorizeNode(this.rects[gridY][gridX], color);
             this.setCoordDirty(gridX, gridY, true);
+            this.setRepairedAt(gridX, gridY, false);
+            break;
+        case 'repaired':
+            this.colorizeNode(this.rects[gridY][gridX], nodeStyle.repaired.fill);
+            this.setCoordDirty(gridX, gridY, true);
+            this.setRepairedAt(gridX, gridY, true);
             break;
         case 'tested':
             color = (value === true) ? nodeStyle.tested.fill : nodeStyle.normal.fill;
@@ -199,6 +231,9 @@ var View = {
         node = blockedNodes[gridY][gridX];
         if (value) {
             // clear blocked node
+            if (this.seenWalls) {
+                delete this.seenWalls[gridX + ',' + gridY];
+            }
             if (node) {
                 this.colorizeNode(node, this.rects[gridY][gridX].attr('fill'));
                 this.zoomNode(node);
@@ -217,8 +252,59 @@ var View = {
             this.zoomNode(node);
         }
     },
+    /**
+     * Remember which nodes show the color of the last repair, so that the
+     * next repair can give them the color of settled nodes again.
+     */
+    setRepairedAt: function(gridX, gridY, repaired) {
+        var key = gridX + ',' + gridY;
+        if (!this.repairedCoords) {
+            this.repairedCoords = {};
+        }
+        if (repaired) {
+            this.repairedCoords[key] = [gridX, gridY];
+        } else {
+            delete this.repairedCoords[key];
+        }
+    },
+    fadeRepaired: function() {
+        var key, coord, coords = this.repairedCoords || {};
+        for (key in coords) {
+            coord = coords[key];
+            this.colorizeNode(this.rects[coord[1]][coord[0]],
+                              this.nodeStyle.closed.fill);
+        }
+        this.repairedCoords = {};
+    },
+    /**
+     * Show a wall as seen by the agent, or as unseen again.
+     */
+    setWallSeenAt: function(gridX, gridY, seen) {
+        var key = gridX + ',' + gridY,
+            node = this.blockedNodes && this.blockedNodes[gridY][gridX];
+        if (!this.seenWalls) {
+            this.seenWalls = {};
+        }
+        if (seen) {
+            this.seenWalls[key] = [gridX, gridY];
+        } else {
+            delete this.seenWalls[key];
+        }
+        if (node) {
+            this.colorizeNode(node, seen ? this.nodeStyle.seen.fill :
+                                           this.nodeStyle.blocked.fill);
+        }
+    },
+    clearSeenWalls: function() {
+        var key, coords = this.seenWalls || {};
+        for (key in coords) {
+            this.setWallSeenAt(coords[key][0], coords[key][1], false);
+        }
+        this.seenWalls = {};
+    },
     clearFootprints: function() {
         var i, x, y, coord, coords = this.getDirtyCoords();
+        this.repairedCoords = {};
         for (i = 0; i < coords.length; ++i) {
             coord = coords[i];
             x = coord[0];
@@ -269,6 +355,23 @@ var View = {
         }
     },
     /**
+     * The way the agent has walked so far.
+     */
+    drawTrail: function(trail) {
+        this.clearTrail();
+        if (trail.length < 2) {
+            return;
+        }
+        this.trail = this.paper.path(this.buildSvgPath(trail))
+                               .attr(this.trailStyle);
+    },
+    clearTrail: function() {
+        if (this.trail) {
+            this.trail.remove();
+            this.trail = null;
+        }
+    },
+    /**
      * Helper function to convert the page coordinate to grid coordinate
      */
     toGridCoordinate: function(pageX, pageY) {
@@ -292,7 +395,13 @@ var View = {
             'time: ' + opts.timeSpent + 'ms',
             'operations: ' + opts.operationCount
         ];
+        if (opts.extra) {
+            texts = texts.concat(opts.extra);
+        }
         $('#stats').show().html(texts.join('<br>'));
+    },
+    showStatLines: function(lines) {
+        $('#stats').show().html(lines.join('<br>'));
     },
     setCoordDirty: function(gridX, gridY, isDirty) {
         var x, y,

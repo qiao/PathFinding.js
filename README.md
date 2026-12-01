@@ -86,9 +86,10 @@ var matrix = [
 var grid = new PF.Grid(matrix);
 ```
 
-Currently there are 10 path-finders bundled in this library, namely:
+Currently there are 12 path-finders bundled in this library, namely:
 
 *  `AStarFinder` *
+*  `DStarLiteFinder` * (with a consistent heuristic)
 *  `BestFirstFinder`
 *  `BreadthFirstFinder` *
 *  `DijkstraFinder` *
@@ -204,6 +205,34 @@ you may use `PF.Util.expandPath`.
 ```javascript
 var newPath = PF.Util.expandPath(path);
 ```
+
+### D* Lite: a search that is repaired ###
+
+`DStarLiteFinder` searches from the end point towards the start point. `findPath` works like in the other finders, but the reason to use D* Lite is that its search can be kept and repaired after the grid has changed or the start has moved, instead of searching again:
+
+```javascript
+var finder = new PF.DStarLiteFinder({ allowDiagonal: true });
+
+// the planner keeps and changes the grid: pass a clone if you still need it
+var planner = finder.createPlanner(startX, startY, endX, endY, grid.clone());
+
+planner.computeShortestPath();
+var path = planner.getPath();          // [] if there is no path
+
+// later: a cell is blocked, another one is cleared, the agent has moved on
+planner.setWalkableAt(5, 3, false);
+planner.setWalkableAt(7, 1, true);
+planner.moveStart(path[1][0], path[1][1]);
+
+planner.computeShortestPath();         // repairs only what the changes affect
+path = planner.getPath();
+```
+
+`planner.steps` is the number of nodes the last call of `computeShortestPath` has worked on, `planner.totalSteps` the number for all calls, and `planner.distance()` the length of the path. The end point cannot be moved: create a new planner for that.
+
+D* Lite needs a consistent heuristic. The default is `manhattan`, or `octile` if diagonal movement is allowed. `euclidean` and `chebyshev` are fine in both cases, `manhattan` with diagonal movement is not.
+
+In the visualization (`visual/index.html`), choose D* Lite and start a search. When it has finished, draw or erase obstacles or drag the start node, and the search is repaired; the statistics compare the work with A* searching again from scratch. *Walk* lets the start node run to the goal while you change the grid, and with *Unknown Map* it only knows the obstacles it has seen.
 
 
 Development

@@ -64,6 +64,28 @@ var Panel = {
             }
             break;
 
+        case 'dstarlite_header':
+            allowDiagonal = typeof $('#dstarlite_section ' +
+                                     '.allow_diagonal:checked').val() !== 'undefined';
+            dontCrossCorners = typeof $('#dstarlite_section ' +
+                                     '.dont_cross_corners:checked').val() !=='undefined';
+
+            // D* Lite needs a consistent heuristic. `auto` leaves the choice
+            // to the finder: manhattan, or octile with diagonal movement.
+            heuristic = $('input[name=dstarlite_heuristic]:checked').val();
+            if (heuristic === 'none') {
+                heuristic = function() { return 0; };
+            } else {
+                heuristic = PF.Heuristic[heuristic];
+            }
+
+            finder = new PF.DStarLiteFinder({
+                allowDiagonal: allowDiagonal,
+                dontCrossCorners: dontCrossCorners,
+                heuristic: heuristic
+            });
+            break;
+
         case 'breadthfirst_header':
             allowDiagonal = typeof $('#breadthfirst_section ' +
                                      '.allow_diagonal:checked').val() !== 'undefined';
@@ -180,5 +202,20 @@ var Panel = {
         }
 
         return finder;
+    },
+    /**
+     * The options of the D* Lite section that belong to the visualization
+     * and not to the finder.
+     */
+    getDStarLiteOptions: function() {
+        var sight = parseInt($('#dstarlite_section input[name=dstarlite_sight]').val());
+
+        return {
+            // the agent only knows the walls it has seen
+            unknown: typeof $('#dstarlite_section ' +
+                              '.unknown_map:checked').val() !== 'undefined',
+            // how many cells far it sees
+            sight: Math.min(Math.max(sight || 2, 1), 20)
+        };
     }
 };
